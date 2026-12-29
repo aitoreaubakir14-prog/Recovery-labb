@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudentBook — студенттер журналы</title>
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
+body{margin:0;background:#0f172a;color:#e2e8f0;padding:20px}
+main{max-width:640px;margin:30px auto}
+.card{background:#1e293b;border-radius:16px;padding:22px;margin-bottom:14px}
+input,button{width:100%;padding:11px;border-radius:10px;border:1px solid #334155;margin-top:8px;font-size:15px}
+input{background:#0f172a;color:#fff}
+button{background:#38bdf8;color:#082f49;font-weight:700;cursor:pointer;border:0}
+button.alt{background:#334155;color:#fff}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px;border-bottom:1px solid #334155;text-align:left}
+td button{width:auto;margin:0;padding:5px 10px;background:#f87171}
+#msg{color:#fbbf24;min-height:20px}
+</style>
+</head>
+<body>
+<main>
+  <section class="card" id="auth">
+    <h1>🎓 StudentBook</h1>
+    <input id="login" placeholder="Логин">
+    <input id="pass" type="password" placeholder="Құпиясөз">
+    <button onclick="signIn()">Кіру</button>
+    <button class="alt" onclick="signUp()">Тіркелу</button>
+    <p id="msg"></p>
+  </section>
+  <section id="app" hidden>
+    <div class="card">
+      <h2>Сәлем, <span id="who"></span>!</h2>
+      <input id="name" placeholder="Студенттің аты">
+      <input id="g1" type="number" min="0" max="100" placeholder="1-баға (0–100)">
+      <input id="g2" type="number" min="0" max="100" placeholder="2-баға">
+      <input id="g3" type="number" min="0" max="100" placeholder="3-баға">
+      <button onclick="addStudent()">Қосу</button>
+    </div>
+    <div class="card">
+      <table><thead><tr><th>Студент</th><th>Орташа балл</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    </div>
+    <button class="alt" onclick="location.reload()">Шығу</button>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => JSON.parse(localStorage.getItem(k)) || d;
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let user = "";
+
+function signUp() {
+  const u = $("login").value.trim(), p = $("pass").value;
+  const users = load("users", {});
+  if (!u || p.length < 4) return $("msg").textContent = "Логин және кемінде 4 таңбалы құпиясөз жазыңыз";
+  if (Object.hasOwn(users, u)) return $("msg").textContent = "Бұл логин бос емес";
+  users[u] = p;
+  save("users", users);
+  $("msg").textContent = "Тіркелдіңіз. Енді «Кіру» басыңыз";
+}
+function signIn() {
+  const u = $("login").value.trim();
+  if (!u || load("users", {})[u] !== $("pass").value) return $("msg").textContent = "Логин немесе құпиясөз қате";
+  user = u;
+  $("who").textContent = u;
+  $("auth").hidden = true;
+  $("app").hidden = false;
+  render();
+}
+function addStudent() {
+  const name = $("name").value.trim();
+  const raw = ["g1", "g2", "g3"].map(id => $(id).value);
+  const marks = raw.map(Number);
+  if (!name || raw.includes("") || marks.some(m => m < 0 || m > 100)) return alert("Атын және 0–100 аралығындағы 3 бағаны жазыңыз");
+  const items = load("students_" + user, []);
+  items.push({ name, gpa: ((marks[0] + marks[1] + marks[2]) / 3).toFixed(1) });
+  save("students_" + user, items);
+  ["name", "g1", "g2", "g3"].forEach(id => $(id).value = "");
+  render();
+}
+function render() {
+  $("list").innerHTML = "";
+  load("students_" + user, []).forEach((s, i) => {
+    const row = $("list").insertRow();
+    row.insertCell().textContent = s.name;
+    row.insertCell().textContent = s.gpa;
+    const del = document.createElement("button");
+    del.textContent = "Өшіру";
+    del.onclick = () => {
+      const items = load("students_" + user, []);
+      items.splice(i, 1);
+      save("students_" + user, items);
+      render();
+    };
+    row.insertCell().appendChild(del);
+  });
+}
+</script>
+</body>
+</html>
